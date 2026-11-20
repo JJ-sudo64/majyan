@@ -151,6 +151,13 @@ export function playVoiceQueue(urls: (string | number)[], onDone?: () => void) {
 
 let beepContext: AudioContext | null = null;
 
+/** アプリが裏に回っている間、Web Audio（ビープ等）も止める。戻ったら再開する。 */
+export function setWebAudioSuspended(suspended: boolean): void {
+  if (!beepContext) return;
+  if (suspended) void beepContext.suspend().catch(() => {});
+  else void beepContext.resume().catch(() => {});
+}
+
 function audioContext(): AudioContext | null {
   if (typeof window === "undefined" || !window.AudioContext) return null;
   beepContext ??= new AudioContext();
