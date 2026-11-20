@@ -89,12 +89,16 @@ export function TransferScreen({ onClose, justCreated = false }: { onClose: () =
     }
   }
 
+  // 確認の入力は表示言語の言葉で受ける（英語の端末で日本語を打たせない）。サーバーへは従来どおり固定の文言を送る。
+  const deleteWord = t("transferScreen.deleteWord");
+  const deleteConfirmed = deleteConfirm.trim().toLowerCase() === deleteWord.toLowerCase();
+
   async function submitDelete() {
-    if (deleteConfirm !== ACCOUNT_DELETE_CONFIRM || busy) return;
+    if (!deleteConfirmed || busy) return;
     setBusy(true);
     setDeleteError(null);
     try {
-      await deleteAccount(deleteConfirm);
+      await deleteAccount(ACCOUNT_DELETE_CONFIRM);
       onClose();
     } catch (err) {
       setDeleteError((err as Error).message);
@@ -238,14 +242,14 @@ export function TransferScreen({ onClose, justCreated = false }: { onClose: () =
                   <p className="online-lobby__error">{t("transferScreen.t24", { v1: jade.paid.toLocaleString() })}</p>
                 )}
                 <label className="online-lobby__field">
-                  <span>{t("transferScreen.t25", { ACCOUNT_DELETE_CONFIRM })}</span>
+                  <span>{t("transferScreen.t25", { deleteWord })}</span>
                   <input value={deleteConfirm} onChange={(e) => setDeleteConfirm(e.target.value)} />
                 </label>
                 <div className="setup-buttons">
                   <button
                     type="button"
                     className="btn transfer-screen__delete"
-                    disabled={deleteConfirm !== ACCOUNT_DELETE_CONFIRM || busy}
+                    disabled={!deleteConfirmed || busy}
                     onClick={() => void submitDelete()}
                   >
                     {t("transferScreen.t12")}

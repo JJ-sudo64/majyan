@@ -128,7 +128,8 @@ export const zh3: Record<string, string> = {
   "transferScreen.t22": "用这个账号进入",
   "transferScreen.t23": "注销后，将再也无法进入这个账号（{displayName}）。雀玉・角色・卡牌・段位都将无法使用，转移码也会消失。此操作无法撤销。",
   "transferScreen.t24": "你还有{v1}个购买的（付费）雀玉。注销后这些雀玉也将无法使用，也不能退款。",
-  "transferScreen.t25": "为了确认，请输入“{ACCOUNT_DELETE_CONFIRM}”",
+  "transferScreen.t25": "为了确认，请输入“{deleteWord}”",
+  "transferScreen.deleteWord": "注销账号",
   // --- tutorialOverlay ---
   "tutorialOverlay.t3": "教程 {v1}/{v2}",
   // --- unitDetail ---

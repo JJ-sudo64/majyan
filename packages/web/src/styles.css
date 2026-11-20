@@ -8,6 +8,22 @@ html, body, #root {
   overflow: hidden;
 }
 
+/* ゲーム画面は長押し・連打で文字が選ばれて「コピー/共有」のメニューが出ないようにする（アプリ版で確認）。
+   入力欄と、IDやコードを写す引き継ぎ画面だけは選べるままにする。 */
+body {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+input, textarea, [contenteditable="true"], .transfer-screen {
+  -webkit-user-select: text;
+  user-select: text;
+}
+.transfer-screen .btn {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
 body {
   font-family: "Hiragino Sans", "Yu Gothic", "Meiryo", system-ui, sans-serif;
   /* 和風雀荘の薄暗い室内を想起させる暖色系のアンビエンス。単色の濃紺から、

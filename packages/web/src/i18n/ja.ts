@@ -576,7 +576,8 @@ export const ja = {
   "transferScreen.t22": "このアカウントで入る",
   "transferScreen.t23": "退会すると、このアカウント（{displayName} さん）には二度と入れません。雀玉・キャラ・カード・段位はすべて使えなくなり、引き継ぎコードも消えます。取り消しはできません。",
   "transferScreen.t24": "購入した（有償の）雀玉が{v1}個残っています。退会するとこの雀玉も使えなくなり、払い戻しもできません。",
-  "transferScreen.t25": "確認のため「{ACCOUNT_DELETE_CONFIRM}」と入力してください",
+  "transferScreen.t25": "確認のため「{deleteWord}」と入力してください",
+  "transferScreen.deleteWord": "退会する",
   // --- tutorialOverlay ---
   "tutorialOverlay.t3": "チュートリアル {v1}/{v2}",
   // --- unitDetail ---
