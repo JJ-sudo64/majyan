@@ -1,0 +1,18 @@
+{
+  "name": "@majyan/app",
+  "version": "0.1.0",
+  "private": true,
+  "description": "スマホアプリ（Capacitor）。本番のゲーム画面を読み込む殻。ルートのworkspacesには入れない（Dockerのビルドに影響させないため）。",
+  "scripts": {
+    "sync": "cap sync android",
+    "open": "cap open android",
+    "build:debug": "cd android && gradlew.bat assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.6.10",
+    "@capacitor/core": "^7.6.10"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.6.10"
+  }
+}
