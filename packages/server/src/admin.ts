@@ -33,6 +33,7 @@
  *   user unsuspend --to アカウントID                  利用停止を解く
  *
  *   user find <名前かIDの先頭8文字以上>               アカウントを探す（IDは画面の「引き継ぎ」に出ている）
+ *   stats [--days 日数]                               日別の新規登録数と「翌日以降に戻った人」「段位戦をした人」の数（集計のみ。既定14日）
  *   catalog                                           キャラ・カードのID一覧
  *   backup                                            今すぐDBのバックアップを取る（置き場所はサーバーと同じ BACKUP_DIR）
  */
@@ -93,7 +94,7 @@ export function runAdmin(db: Database, argv: string[], now: () => number = Date.
   const [group, command, ...rest] = argv;
   const out: string[] = [];
 
-  switch (`${group ?? ""} ${command ?? ""}`.trim()) {
+  switch (group === "stats" ? "stats" : `${group ?? ""} ${command ?? ""}`.trim()) {
     case "news list": {
       for (const a of inbox.allAnnouncements()) {
         const state = a.endsAt !== null && a.endsAt <= now() ? "下げた" : a.publishedAt > now() ? "予約" : "掲載中";
@@ -298,12 +299,33 @@ export function runAdmin(db: Database, argv: string[], now: () => number = Date.
       for (const [id, c] of Object.entries(CARDS)) out.push(`  ${id}  ${c.name}`);
       return out;
     }
+    case "stats": {
+      const { values } = parseArgs({ args: argv.slice(1), options: { days: { type: "string" } } });
+      const days = positiveInt(values.days, "--days") ?? 14;
+      const since = now() - days * 86400000;
+      const rows = db
+        .prepare(
+          `SELECT date(u.created_at/1000+32400,'unixepoch') AS d,
+                  COUNT(*) AS n,
+                  SUM(u.last_login_at - u.created_at >= 86400000) AS back1,
+                  SUM(u.last_login_at - u.created_at >= 3*86400000) AS back3,
+                  SUM(COALESCE(r.games_played,0) >= 1) AS ranked
+           FROM users u LEFT JOIN user_ranks r ON r.user_id = u.id
+           WHERE u.created_at >= ? GROUP BY d ORDER BY d DESC`,
+        )
+        .all(since) as { d: string; n: number; back1: number; back3: number; ranked: number }[];
+      const total = (db.prepare("SELECT COUNT(*) AS n FROM users").get() as { n: number }).n;
+      return [
+        `全アカウント ${total}件。直近${days}日の新規（日付はJST）: 登録 / 1日後以降に戻った / 3日後以降に戻った / 段位戦をした`,
+        ...rows.map((r) => `${r.d}  ${r.n} / ${r.back1} / ${r.back3} / ${r.ranked}`),
+      ];
+    }
     case "backup": {
       if (!backupDir) throw new UsageError("バックアップの置き場所が決まっていません");
       return [`バックアップを作りました: ${backupNow(db, { dir: backupDir, keep: Number(process.env.BACKUP_KEEP) || 28, now })}`];
     }
     default:
-      throw new UsageError("使い方: news list|add|end / gift list|send|cancel / pickup list|add|end / purchase list|refund / age reset / report list|done / user find|rename|suspend|unsuspend / catalog / backup（詳しくは src/admin.ts の先頭）");
+      throw new UsageError("使い方: news list|add|end / gift list|send|cancel / pickup list|add|end / purchase list|refund / age reset / report list|done / user find|rename|suspend|unsuspend / stats / catalog / backup（詳しくは src/admin.ts の先頭）");
   }
 }
 
