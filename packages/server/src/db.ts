@@ -343,6 +343,16 @@ export const MIGRATIONS: readonly string[] = [
   ALTER TABLE character_units ADD COLUMN card_id2 TEXT;
   ALTER TABLE ranked_match_seats ADD COLUMN card_id2 TEXT;
   `,
+  // 21: 画面の表示回数（日別・流入元別。誰が来たかは残さず、回数と人数だけを数える）
+  `
+  CREATE TABLE daily_visits (
+    day TEXT NOT NULL,
+    source TEXT NOT NULL,
+    loads INTEGER NOT NULL,
+    uniques INTEGER NOT NULL,
+    PRIMARY KEY (day, source)
+  );
+  `,
 ];
 
 export type Database = DatabaseSyncType;

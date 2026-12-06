@@ -54,6 +54,7 @@ import { MatchStore } from "./matchStore.js";
 import { DEFAULT_CPU_FILL_MS, Matchmaker } from "./matchmaking.js";
 import type { IncomingMessage } from "node:http";
 import { createStaticHandler } from "./staticFiles.js";
+import { VisitCounter } from "./visits.js";
 import { parseClientMessage } from "./validate.js";
 
 /** 1メッセージの上限。操作のJSONは数百バイトなので十分大きめ。 */
@@ -177,12 +178,32 @@ const handleApi = createApiHandler({
 // 今日の最大の同時人数を覚えるため、管理画面を見ていない間も定期的に人数を記録する。
 const livePeak = new LivePeak((ms) => jstDate(ms));
 const serveStatic = createStaticHandler(staticDir);
+const visits = new VisitCounter(db, (ms) => jstDate(ms));
+/** 画面本体（HTML）が開かれた時だけ数える。画像・音声などの素材は数えない。 */
+function countVisit(req: IncomingMessage): void {
+  try {
+    if (req.method !== "GET" || !(req.headers.accept ?? "").includes("text/html")) return;
+    const url = new URL(req.url ?? "/", "http://localhost");
+    if (url.pathname.split("/").pop()?.includes(".")) return;
+    visits.record({
+      ip: clientIp(req),
+      userAgent: req.headers["user-agent"],
+      referer: req.headers.referer,
+      // 文字数の少ない欄に貼れるよう、/t /x /y だけでも流入元の印になる（画面はそのまま開く）。
+      tag: url.searchParams.get("s") ?? ({ "/t": "tiktok", "/x": "x", "/y": "youtube" } as Record<string, string>)[url.pathname] ?? null,
+      ownHost: req.headers.host?.toLowerCase(),
+    });
+  } catch (err) {
+    console.error("[majyan-server] 表示回数の記録に失敗:", err);
+  }
+}
 const httpServer = createServer(async (req, res) => {
   if (req.url === "/healthz") {
     res.writeHead(200, { "Content-Type": "text/plain" }).end("ok");
     return;
   }
   if (await handleApi(req, res)) return;
+  countVisit(req);
   if (serveStatic) serveStatic(req, res);
   else res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" }).end("画面は開発サーバー(Vite)から開いてください");
 });

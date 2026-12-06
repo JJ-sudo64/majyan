@@ -315,9 +315,20 @@ export function runAdmin(db: Database, argv: string[], now: () => number = Date.
         )
         .all(since) as { d: string; n: number; back1: number; back3: number; ranked: number }[];
       const total = (db.prepare("SELECT COUNT(*) AS n FROM users").get() as { n: number }).n;
+      const visitRows = db
+        .prepare(
+          `SELECT day, SUM(uniques) AS u, SUM(loads) AS l,
+                  GROUP_CONCAT(source || ':' || uniques, ' ') AS by_source
+           FROM daily_visits WHERE day >= ? GROUP BY day ORDER BY day DESC`,
+        )
+        .all(new Date(since + 9 * 3600000).toISOString().slice(0, 10)) as { day: string; u: number; l: number; by_source: string }[];
       return [
         `全アカウント ${total}件。直近${days}日の新規（日付はJST）: 登録 / 1日後以降に戻った / 3日後以降に戻った / 段位戦をした`,
         ...rows.map((r) => `${r.d}  ${r.n} / ${r.back1} / ${r.back3} / ${r.ranked}`),
+        visitRows.length
+          ? `画面を開いた人（日別・JST）: 人数 / 表示回数 （流入元:人数）※計測開始前は出ません`
+          : "画面を開いた人: まだ記録がありません（計測を始めた日から出ます）",
+        ...visitRows.map((r) => `${r.day}  ${r.u} / ${r.l}  （${r.by_source}）`),
       ];
     }
     case "backup": {
